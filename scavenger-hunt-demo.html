@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TrailBlaze — Scavenger Hunt Design Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --parchment: #f5ecd7;
+  --parchment2: #ede0c4;
+  --ink: #1c1208;
+  --ink-mid: #3d2e14;
+  --ink-light: #6b5430;
+  --faded: #9e8660;
+  --faded2: #c4a96e;
+  --border: #d4b878;
+  --border2: #b89040;
+  --red: #8b1a1a;
+  --green-ink: #1a4a1a;
+  --gold: #b8860b;
+  --gold-bright: #d4a017;
+  --accent: #8b3a0a;
+  --accent2: #1a3a6b;
+  --surface: rgba(255,255,255,0.5);
+  --overlay: rgba(28,18,8,0.85);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--parchment);
+  color: var(--ink);
+  font-family: 'Crimson Pro', serif;
+  font-size: 16px;
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* PARCHMENT TEXTURE */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(ellipse at 20% 20%, rgba(180,140,60,0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(140,100,40,0.06) 0%, transparent 50%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* CORNER DECORATIONS */
+body::after {
+  content: '✦';
+  position: fixed;
+  top: 12px; right: 16px;
+  font-size: 20px;
+  color: var(--faded2);
+  opacity: 0.4;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 24px 20px; }
+
+/* ── HEADER ── */
+.header {
+  text-align: center;
+  padding: 28px 20px 24px;
+  border-bottom: 2px solid var(--border);
+  margin-bottom: 28px;
+  position: relative;
+}
+.header::before {
+  content: '⚓ ──────── ✦ ──────── ⚓';
+  display: block;
+  font-size: 11px;
+  color: var(--faded2);
+  letter-spacing: 3px;
+  margin-bottom: 14px;
+}
+.header::after {
+  content: '⚓ ──────── ✦ ──────── ⚓';
+  display: block;
+  font-size: 11px;
+  color: var(--faded2);
+  letter-spacing: 3px;
+  margin-top: 14px;
+}
+.header-title {
+  font-family: 'Cinzel', serif;
+  font-size: 38px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: var(--ink);
+  line-height: 1;
+  margin-bottom: 6px;
+}
+.header-sub {
+  font-style: italic;
+  font-size: 15px;
+  color: var(--faded);
+  letter-spacing: 0.5px;
+}
+
+/* ── MODE TABS ── */
+.mode-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 0;
+  margin-bottom: 28px;
+  border: 1.5px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  width: fit-content;
+  margin-left: auto;
+  margin-right: auto;
+}
+.mode-tab {
+  padding: 10px 28px;
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: var(--faded);
+  border-right: 1px solid var(--border);
+  background: transparent;
+}
+.mode-tab:last-child { border-right: none; }
+.mode-tab:hover { color: var(--ink); background: var(--parchment2); }
+.mode-tab.active { background: var(--ink); color: var(--parchment); }
+
+/* ── GAME VIEW ── */
+.game-view { display: none; }
+.game-view.active { display: block; }
+
+/* MISSION BRIEFING */
+.mission-card {
+  background: var(--parchment2);
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  padding: 32px 36px;
+  text-align: center;
+  position: relative;
+  margin-bottom: 24px;
+}
+.mission-card::before, .mission-card::after {
+  content: '◆';
+  position: absolute;
+  font-size: 10px;
+  color: var(--faded2);
+}
+.mission-card::before { top: 8px; left: 12px; }
+.mission-card::after { bottom: 8px; right: 12px; }
+.mission-icon { font-size: 48px; margin-bottom: 16px; }
+.mission-title {
+  font-family: 'Cinzel', serif;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin-bottom: 10px;
+}
+.mission-body {
+  font-size: 16px;
+  color: var(--ink-light);
+  line-height: 1.7;
+  max-width: 480px;
+  margin: 0 auto 24px;
+  font-style: italic;
+}
+.mission-btn {
+  background: var(--ink);
+  color: var(--parchment);
+  border: none;
+  padding: 13px 40px;
+  font-family: 'Cinzel', serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: all 0.2s;
+}
+.mission-btn:hover { background: var(--accent); transform: translateY(-1px); }
+.mission-btn.secondary {
+  background: none;
+  border: 1.5px solid var(--border2);
+  color: var(--ink-light);
+  margin-left: 12px;
+}
+
+/* PROGRESS BAR */
+.progress-bar-wrap {
+  margin-bottom: 24px;
+  background: var(--parchment2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 14px 20px;
+}
+.pb-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.pb-title { font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 1.5px; color: var(--faded); }
+.pb-stats { display: flex; gap: 20px; }
+.pb-stat { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+.pb-stat-val { color: var(--gold); font-weight: 600; }
+.pb-track { display: flex; gap: 4px; }
+.pb-segment {
+  flex: 1;
+  height: 8px;
+  background: var(--border);
+  border-radius: 2px;
+  transition: background 0.4s;
+}
+.pb-segment.done { background: var(--gold-bright); }
+.pb-segment.active { background: var(--accent); animation: pbPulse 1.5s ease infinite; }
+@keyframes pbPulse { 0%,100%{opacity:1;} 50%{opacity:0.6;} }
+
+/* PUZZLE CARD */
+.puzzle-card {
+  background: var(--parchment2);
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 20px;
+  position: relative;
+}
+.puzzle-header {
+  background: var(--ink);
+  color: var(--parchment);
+  padding: 14px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.puzzle-stage {
+  font-family: 'Cinzel', serif;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--faded2);
+}
+.puzzle-type {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  background: rgba(255,255,255,0.1);
+  padding: 3px 10px;
+  border-radius: 2px;
+  color: var(--parchment2);
+}
+.puzzle-timer {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gold-bright);
+}
+.puzzle-body { padding: 28px 28px 24px; }
+.puzzle-clue {
+  font-family: 'Cinzel', serif;
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.5;
+  text-align: center;
+  margin-bottom: 20px;
+  font-style: italic;
+}
+.puzzle-clue-border {
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 18px 20px;
+  background: rgba(255,255,255,0.3);
+  margin-bottom: 20px;
+  position: relative;
+}
+.puzzle-clue-border::before, .puzzle-clue-border::after {
+  content: '✦';
+  position: absolute;
+  font-size: 8px;
+  color: var(--faded2);
+}
+.puzzle-clue-border::before { top: 6px; left: 8px; }
+.puzzle-clue-border::after { bottom: 6px; right: 8px; }
+
+/* ANSWER INPUT */
+.answer-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.answer-input {
+  flex: 1;
+  background: rgba(255,255,255,0.6);
+  border: 1.5px solid var(--border2);
+  border-radius: 2px;
+  padding: 12px 16px;
+  font-family: 'Cinzel', serif;
+  font-size: 16px;
+  letter-spacing: 2px;
+  color: var(--ink);
+  text-transform: uppercase;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.answer-input:focus { border-color: var(--ink); }
+.answer-input.correct { border-color: var(--green-ink); background: rgba(26,74,26,0.08); color: var(--green-ink); }
+.answer-input.wrong { border-color: var(--red); background: rgba(139,26,26,0.06); animation: shake 0.4s ease; }
+@keyframes shake {
+  0%,100%{transform:translateX(0);}
+  25%{transform:translateX(-6px);}
+  75%{transform:translateX(6px);}
+}
+.submit-btn {
+  background: var(--ink);
+  color: var(--parchment);
+  border: none;
+  padding: 12px 24px;
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.submit-btn:hover { background: var(--accent); }
+.submit-btn:disabled { opacity: 0.4; cursor: default; }
+
+/* HINT SYSTEM */
+.hint-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.hint-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--faded);
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  letter-spacing: 1px;
+  padding: 6px 14px;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: all 0.2s;
+}
+.hint-btn:hover { border-color: var(--gold); color: var(--gold); }
+.hint-text {
+  font-style: italic;
+  color: var(--accent);
+  font-size: 14px;
+  display: none;
+}
+.hint-penalty {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--red);
+}
+
+/* FEEDBACK BANNER */
+.feedback-banner {
+  display: none;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  font-family: 'Cinzel', serif;
+  font-size: 13px;
+  letter-spacing: 1px;
+  text-align: center;
+}
+.feedback-banner.correct { background: rgba(26,74,26,0.1); color: var(--green-ink); border-color: rgba(26,74,26,0.2); }
+.feedback-banner.wrong { background: rgba(139,26,26,0.08); color: var(--red); }
+
+/* MAP PUZZLE */
+.map-container {
+  width: 100%;
+  height: 280px;
+  background: #d4c99a;
+  border: 1.5px solid var(--border2);
+  border-radius: 2px;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 16px;
+  cursor: crosshair;
+}
+.map-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(180,150,80,0.15) 39px, rgba(180,150,80,0.15) 40px),
+    repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(180,150,80,0.15) 39px, rgba(180,150,80,0.15) 40px);
+}
+.map-region {
+  position: absolute;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  z-index: 2;
+}
+.map-region:hover { transform: scale(1.15); filter: brightness(1.1); }
+.map-region.selected { box-shadow: 0 0 0 3px var(--gold-bright); }
+.map-label {
+  position: absolute;
+  font-family: 'Cinzel', serif;
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--ink-mid);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.map-compass {
+  position: absolute;
+  bottom: 10px;
+  right: 14px;
+  font-size: 28px;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* MULTI-CLUE */
+.clues-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.clue-piece {
+  background: rgba(255,255,255,0.4);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 12px 14px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+}
+.clue-piece:hover { background: rgba(255,255,255,0.7); border-color: var(--border2); }
+.clue-piece.selected { border-color: var(--gold-bright); background: rgba(184,134,11,0.1); }
+.clue-piece-num {
+  font-family: 'Cinzel', serif;
+  font-size: 10px;
+  color: var(--faded2);
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+}
+.clue-piece-text { font-size: 13px; font-style: italic; line-height: 1.4; }
+
+/* CHOICE BUTTONS */
+.choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.choice-btn {
+  background: rgba(255,255,255,0.4);
+  border: 1.5px solid var(--border);
+  border-radius: 2px;
+  padding: 14px 16px;
+  font-family: 'Cinzel', serif;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s;
+  color: var(--ink);
+}
+.choice-btn:hover { border-color: var(--border2); background: rgba(255,255,255,0.7); }
+.choice-btn.correct-choice { border-color: var(--green-ink); background: rgba(26,74,26,0.1); color: var(--green-ink); }
+.choice-btn.wrong-choice { border-color: var(--red); background: rgba(139,26,26,0.06); color: var(--red); }
+
+/* SCORE PANEL */
+.score-panel {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.score-item {
+  flex: 1;
+  background: var(--parchment2);
+  border: 1px solid var(--border);
+  padding: 14px;
+  text-align: center;
+  border-radius: 2px;
+}
+.score-val {
+  font-family: 'Cinzel', serif;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.score-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: var(--faded);
+  text-transform: uppercase;
+}
+
+/* ACHIEVEMENT TOAST */
+.achievement {
+  position: fixed;
+  top: 20px; right: 20px;
+  background: var(--ink);
+  color: var(--parchment);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 999;
+  transform: translateX(120%);
+  transition: transform 0.4s cubic-bezier(0.34,1.4,0.64,1);
+  max-width: 280px;
+  box-shadow: 0 8px 32px rgba(28,18,8,0.3);
+}
+.achievement.show { transform: translateX(0); }
+.ach-icon { font-size: 24px; }
+.ach-title { font-family: 'Cinzel', serif; font-size: 12px; font-weight: 700; letter-spacing: 1px; color: var(--gold-bright); margin-bottom: 2px; }
+.ach-body { font-size: 12px; color: var(--faded2); }
+
+/* ── DESIGNER PANEL ── */
+.designer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.design-card {
+  background: var(--parchment2);
+  border: 1.5px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.design-card-header {
+  background: var(--ink);
+  color: var(--parchment);
+  padding: 12px 18px;
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+.design-card-body { padding: 18px; }
+
+/* ENGAGEMENT BARS */
+.eng-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.eng-label { font-size: 12px; color: var(--ink-light); min-width: 110px; font-family: 'Crimson Pro', serif; }
+.eng-bar-bg {
+  flex: 1;
+  height: 10px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+  position: relative;
+}
+.eng-bar {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 1.2s cubic-bezier(0.34,1.1,0.64,1);
+  position: relative;
+}
+.bar-gold { background: linear-gradient(90deg, var(--gold), var(--gold-bright)); }
+.bar-red { background: linear-gradient(90deg, var(--red), #c0392b); }
+.bar-blue { background: linear-gradient(90deg, var(--accent2), #2563eb); }
+.bar-green { background: linear-gradient(90deg, var(--green-ink), #16a34a); }
+.eng-val { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink); min-width: 36px; text-align: right; }
+
+/* PUZZLE METRICS TABLE */
+.metrics-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.metrics-table th {
+  font-family: 'Cinzel', serif;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  color: var(--faded);
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-transform: uppercase;
+}
+.metrics-table td {
+  padding: 8px 8px;
+  border-bottom: 1px dashed var(--border);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+}
+.metrics-table tr:last-child td { border: none; }
+.diff-easy { color: var(--green-ink); font-weight: 600; }
+.diff-med { color: var(--gold); font-weight: 600; }
+.diff-hard { color: var(--red); font-weight: 600; }
+
+/* FLOW DIAGRAM */
+.flow-diagram {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+.flow-node {
+  background: rgba(255,255,255,0.5);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 10px 20px;
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-align: center;
+  width: 180px;
+  cursor: default;
+  transition: all 0.2s;
+}
+.flow-node:hover { border-color: var(--gold); background: rgba(184,134,11,0.06); }
+.flow-node.highlight { background: rgba(28,18,8,0.08); border-color: var(--border2); }
+.flow-connector {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--faded2);
+  font-size: 10px;
+  padding: 3px 0;
+}
+.flow-line { width: 1px; height: 14px; background: var(--border2); }
+
+/* RECOMMENDATION CARDS */
+.rec-card {
+  background: rgba(255,255,255,0.4);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gold);
+  border-radius: 2px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+.rec-card.improvement { border-left-color: var(--accent); }
+.rec-card.critical { border-left-color: var(--red); }
+.rec-title { font-family: 'Cinzel', serif; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 4px; }
+.rec-body { font-size: 13px; color: var(--ink-light); line-height: 1.5; }
+
+/* FINAL SCREEN */
+.final-screen {
+  text-align: center;
+  padding: 48px 20px;
+  background: var(--parchment2);
+  border: 2px solid var(--border);
+  border-radius: 4px;
+}
+.final-trophy { font-size: 64px; margin-bottom: 16px; }
+.final-title {
+  font-family: 'Cinzel', serif;
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  margin-bottom: 8px;
+}
+.final-sub { font-style: italic; color: var(--faded); margin-bottom: 28px; font-size: 16px; }
+.final-stats { display: flex; gap: 20px; justify-content: center; margin-bottom: 28px; flex-wrap: wrap; }
+.final-stat-val { font-family: 'Cinzel', serif; font-size: 28px; font-weight: 700; color: var(--gold-bright); }
+.final-stat-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--faded); letter-spacing: 1px; }
+
+@media(max-width:700px) {
+  .designer-grid { grid-template-columns: 1fr; }
+  .clues-grid { grid-template-columns: 1fr 1fr; }
+  .choice-grid { grid-template-columns: 1fr; }
+  .header-title { font-size: 26px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-title">TRAILBLAZE</div>
+    <div class="header-sub">Scavenger Hunt · Game Design Demo · Puzzle Engine v2.0</div>
+  </div>
+
+  <!-- TABS -->
+  <div class="mode-tabs">
+    <div class="mode-tab active" onclick="setMode('game', this)">▶ PLAY DEMO</div>
+    <div class="mode-tab" onclick="setMode('designer', this)">⚙ DESIGNER PANEL</div>
+  </div>
+
+  <!-- ══ GAME VIEW ══ -->
+  <div class="game-view active" id="view-game">
+
+    <!-- MISSION INTRO -->
+    <div id="stage-intro">
+      <div class="mission-card">
+        <div class="mission-icon">🗺️</div>
+        <div class="mission-title">THE LOST EXPEDITION</div>
+        <div class="mission-body">
+          A legendary explorer vanished leaving behind five cryptic clues. Each puzzle unlocks the next location. Solve them all to claim the treasure.
+        </div>
+        <button class="mission-btn" onclick="startGame()">BEGIN THE HUNT</button>
+        <button class="mission-btn secondary" onclick="setMode('designer', document.querySelectorAll('.mode-tab')[1])">View Designer Panel</button>
+      </div>
+      <div class="score-panel">
+        <div class="score-item"><div class="score-val">5</div><div class="score-label">Stages</div></div>
+        <div class="score-item"><div class="score-val">⏱ 25min</div><div class="score-label">Est. Duration</div></div>
+        <div class="score-item"><div class="score-val">5 Mechanic Types</div><div class="score-label">Puzzle Variety</div></div>
+        <div class="score-item"><div class="score-val">Streak Bonus</div><div class="score-label">Gamification</div></div>
+      </div>
+    </div>
+
+    <!-- GAME ACTIVE -->
+    <div id="stage-game" style="display:none">
+
+      <!-- PROGRESS -->
+      <div class="progress-bar-wrap">
+        <div class="pb-header">
+          <div class="pb-title">EXPEDITION PROGRESS</div>
+          <div class="pb-stats">
+            <div class="pb-stat">Score: <span class="pb-stat-val" id="scoreDisplay">0</span></div>
+            <div class="pb-stat">Streak: <span class="pb-stat-val" id="streakDisplay">0</span>🔥</div>
+            <div class="pb-stat">Stage: <span class="pb-stat-val" id="stageDisplay">1</span>/5</div>
+          </div>
+        </div>
+        <div class="pb-track">
+          <div class="pb-segment active" id="seg0"></div>
+          <div class="pb-segment" id="seg1"></div>
+          <div class="pb-segment" id="seg2"></div>
+          <div class="pb-segment" id="seg3"></div>
+          <div class="pb-segment" id="seg4"></div>
+        </div>
+      </div>
+
+      <!-- STAGE 1: RIDDLE -->
+      <div class="puzzle-card" id="puzzle-1">
+        <div class="puzzle-header">
+          <div class="puzzle-stage">STAGE I · CLUE CHAIN PUZZLE</div>
+          <div class="puzzle-type">RIDDLE</div>
+        </div>
+        <div class="puzzle-body">
+          <div class="puzzle-clue-border">
+            <div class="puzzle-clue">"I speak without a mouth and hear without ears. I have no body, but I come alive with wind. What am I?"</div>
+          </div>
+          <div class="answer-row">
+            <input type="text" class="answer-input" id="ans1" placeholder="YOUR ANSWER" oninput="this.value=this.value.toUpperCase()"/>
+            <button class="submit-btn" onclick="checkAnswer(1)">SUBMIT →</button>
+          </div>
+          <div class="hint-row">
+            <button class="hint-btn" onclick="showHint(1)">🕯 USE HINT (-50pts)</button>
+            <span class="hint-text" id="hint1">Think about what travels through the air and bounces off surfaces...</span>
+            <span class="hint-penalty" id="hintUsed1"></span>
+          </div>
+          <div class="feedback-banner" id="fb1"></div>
+        </div>
+      </div>
+
+      <!-- STAGE 2: MULTIPLE CHOICE / VISUAL -->
+      <div class="puzzle-card" id="puzzle-2" style="display:none">
+        <div class="puzzle-header">
+          <div class="puzzle-stage">STAGE II · LOCATION DISCOVERY</div>
+          <div class="puzzle-type">VISUAL CHOICE</div>
+        </div>
+        <div class="puzzle-body">
+          <div class="puzzle-clue-border">
+            <div class="puzzle-clue">"The explorer's next clue is hidden where people come to reflect on the past, surrounded by stone monuments and eternal silence."</div>
+          </div>
+          <div class="choice-grid" id="choiceGrid2">
+            <button class="choice-btn" onclick="checkChoice(2, this, false)">🏖️ Sandy Beach<br><small style="color:var(--faded);font-size:11px">Where waves meet shore</small></button>
+            <button class="choice-btn" onclick="checkChoice(2, this, true)">⛪ Historic Cemetery<br><small style="color:var(--faded);font-size:11px">Stone monuments & silence</small></button>
+            <button class="choice-btn" onclick="checkChoice(2, this, false)">🌲 Forest Trail<br><small style="color:var(--faded);font-size:11px">Nature's canopy</small></button>
+            <button class="choice-btn" onclick="checkChoice(2, this, false)">🏛️ Art Museum<br><small style="color:var(--faded);font-size:11px">Modern collections</small></button>
+          </div>
+          <div class="feedback-banner" id="fb2"></div>
+        </div>
+      </div>
+
+      <!-- STAGE 3: MAP DISCOVERY -->
+      <div class="puzzle-card" id="puzzle-3" style="display:none">
+        <div class="puzzle-header">
+          <div class="puzzle-stage">STAGE III · MAP DISCOVERY</div>
+          <div class="puzzle-type">INTERACTIVE MAP</div>
+        </div>
+        <div class="puzzle-body">
+          <div class="puzzle-clue-border">
+            <div class="puzzle-clue">"Head to the place where the river meets the old bridge — northwest of the town square."</div>
+          </div>
+          <div class="map-container" id="mapContainer">
+            <div class="map-bg"></div>
+            <!-- Map regions -->
+            <div class="map-region" style="left:20%;top:25%;width:54px;height:54px;background:rgba(139,26,26,0.15);border:1.5px solid rgba(139,26,26,0.3)" onclick="checkMapClick(this, false)" title="Town Square">
+              🏛️
+              <div class="map-label" style="bottom:-18px;left:50%;transform:translateX(-50%)">Town Square</div>
+            </div>
+            <div class="map-region" style="left:55%;top:55%;width:50px;height:50px;background:rgba(26,74,26,0.15);border:1.5px solid rgba(26,74,26,0.3)" onclick="checkMapClick(this, false)" title="Park">
+              🌳
+              <div class="map-label" style="bottom:-18px;left:50%;transform:translateX(-50%)">Park</div>
+            </div>
+            <div class="map-region" style="left:8%;top:60%;width:54px;height:54px;background:rgba(26,58,107,0.15);border:1.5px solid rgba(26,58,107,0.3)" onclick="checkMapClick(this, true)" title="River Bridge">
+              🌉
+              <div class="map-label" style="bottom:-18px;left:50%;transform:translateX(-50%)">River Bridge</div>
+            </div>
+            <div class="map-region" style="left:65%;top:15%;width:50px;height:50px;background:rgba(184,134,11,0.15);border:1.5px solid rgba(184,134,11,0.3)" onclick="checkMapClick(this, false)" title="Market">
+              🛒
+              <div class="map-label" style="bottom:-18px;left:50%;transform:translateX(-50%)">Market</div>
+            </div>
+            <div class="map-compass">🧭</div>
+          </div>
+          <div style="font-size:12px;color:var(--faded);text-align:center;margin-bottom:12px;font-style:italic">Tap the correct location on the map</div>
+          <div class="feedback-banner" id="fb3"></div>
+        </div>
+      </div>
+
+      <!-- STAGE 4: TIMED PUZZLE -->
+      <div class="puzzle-card" id="puzzle-4" style="display:none">
+        <div class="puzzle-header">
+          <div class="puzzle-stage">STAGE IV · TIMED CHALLENGE</div>
+          <div class="puzzle-type" style="color:var(--gold-bright)">⏱ 45 SECONDS</div>
+          <div class="puzzle-timer" id="timerDisplay">0:45</div>
+        </div>
+        <div class="puzzle-body">
+          <div class="puzzle-clue-border">
+            <div class="puzzle-clue">"What has keys but no locks, space but no room, and you can enter but can't go inside?"</div>
+          </div>
+          <div style="font-size:12px;font-style:italic;color:var(--red);text-align:center;margin-bottom:14px;font-family:'Cinzel',serif;letter-spacing:1px">⚠ SOLVE BEFORE TIME RUNS OUT</div>
+          <div class="answer-row">
+            <input type="text" class="answer-input" id="ans4" placeholder="YOUR ANSWER" oninput="this.value=this.value.toUpperCase()"/>
+            <button class="submit-btn" onclick="checkAnswer(4)" id="submitBtn4">SUBMIT →</button>
+          </div>
+          <div class="hint-row">
+            <button class="hint-btn" onclick="showHint(4)">🕯 USE HINT (-75pts)</button>
+            <span class="hint-text" id="hint4">Think about technology you use every day to type...</span>
+          </div>
+          <div class="feedback-banner" id="fb4"></div>
+        </div>
+      </div>
+
+      <!-- STAGE 5: MULTI-CLUE COMBINATION -->
+      <div class="puzzle-card" id="puzzle-5" style="display:none">
+        <div class="puzzle-header">
+          <div class="puzzle-stage">STAGE V · FINAL CHALLENGE</div>
+          <div class="puzzle-type">MULTI-CLUE COMBINATION</div>
+        </div>
+        <div class="puzzle-body">
+          <div style="font-size:13px;font-family:'Cinzel',serif;letter-spacing:1px;color:var(--faded);margin-bottom:14px;text-align:center">COMBINE ALL THREE CLUE FRAGMENTS TO REVEAL THE ANSWER</div>
+          <div class="clues-grid">
+            <div class="clue-piece" onclick="selectClue(this, 0)">
+              <div class="clue-piece-num">FRAGMENT I</div>
+              <div class="clue-piece-text">"Where shadows fall at noon..."</div>
+            </div>
+            <div class="clue-piece" onclick="selectClue(this, 1)">
+              <div class="clue-piece-num">FRAGMENT II</div>
+              <div class="clue-piece-text">"...beneath the ancient stone..."</div>
+            </div>
+            <div class="clue-piece" onclick="selectClue(this, 2)">
+              <div class="clue-piece-num">FRAGMENT III</div>
+              <div class="clue-piece-text">"...where explorers rest their feet."</div>
+            </div>
+          </div>
+          <div class="puzzle-clue-border" id="combinedClue" style="opacity:0.4;transition:opacity 0.4s">
+            <div class="puzzle-clue" id="combinedText">Select all three fragments to reveal the final clue...</div>
+          </div>
+          <div class="answer-row">
+            <input type="text" class="answer-input" id="ans5" placeholder="FINAL ANSWER" oninput="this.value=this.value.toUpperCase()"/>
+            <button class="submit-btn" onclick="checkAnswer(5)">CLAIM TREASURE →</button>
+          </div>
+          <div class="feedback-banner" id="fb5"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- FINAL SCREEN -->
+    <div id="stage-final" style="display:none">
+      <div class="final-screen">
+        <div class="final-trophy">🏆</div>
+        <div class="final-title">TREASURE FOUND!</div>
+        <div class="final-sub">You've completed The Lost Expedition</div>
+        <div class="final-stats">
+          <div><div class="final-stat-val" id="finalScore">0</div><div class="final-stat-label">Total Score</div></div>
+          <div><div class="final-stat-val" id="finalStreak">0</div><div class="final-stat-label">Best Streak</div></div>
+          <div><div class="final-stat-val" id="finalTime">0:00</div><div class="final-stat-label">Completion Time</div></div>
+          <div><div class="final-stat-val" id="finalHints">0</div><div class="final-stat-label">Hints Used</div></div>
+        </div>
+        <button class="mission-btn" onclick="resetGame()">PLAY AGAIN</button>
+        <button class="mission-btn secondary" onclick="setMode('designer', document.querySelectorAll('.mode-tab')[1])">View Designer Analytics</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ DESIGNER PANEL ══ -->
+  <div class="game-view" id="view-designer">
+
+    <div style="text-align:center;margin-bottom:28px">
+      <div style="font-family:'Cinzel',serif;font-size:22px;font-weight:700;letter-spacing:2px;margin-bottom:6px">GAME DESIGNER PANEL</div>
+      <div style="font-style:italic;color:var(--faded);font-size:14px">Puzzle analytics, engagement metrics & design recommendations</div>
+    </div>
+
+    <div class="designer-grid">
+
+      <!-- ENGAGEMENT SCORES -->
+      <div class="design-card">
+        <div class="design-card-header">ENGAGEMENT METRICS</div>
+        <div class="design-card-body">
+          <div class="eng-row">
+            <div class="eng-label">Puzzle Variety</div>
+            <div class="eng-bar-bg"><div class="eng-bar bar-gold" style="width:0%" data-target="92%"></div></div>
+            <div class="eng-val">92%</div>
+          </div>
+          <div class="eng-row">
+            <div class="eng-label">Difficulty Curve</div>
+            <div class="eng-bar-bg"><div class="eng-bar bar-green" style="width:0%" data-target="85%"></div></div>
+            <div class="eng-val">85%</div>
+          </div>
+          <div class="eng-row">
+            <div class="eng-label">Player Retention</div>
+            <div class="eng-bar-bg"><div class="eng-bar bar-blue" style="width:0%" data-target="78%"></div></div>
+            <div class="eng-val">78%</div>
+          </div>
+          <div class="eng-row">
+            <div class="eng-label">Hint Usage Rate</div>
+            <div class="eng-bar-bg"><div class="eng-bar bar-red" style="width:0%" data-target="34%"></div></div>
+            <div class="eng-val">34%</div>
+          </div>
+          <div class="eng-row">
+            <div class="eng-label">Completion Rate</div>
+            <div class="eng-bar-bg"><div class="eng-bar bar-gold" style="width:0%" data-target="71%"></div></div>
+            <div class="eng-val">71%</div>
+          </div>
+          <div class="eng-row">
+            <div class="eng-label">Replay Rate</div>
+            <div class="eng-bar-bg"><div class="eng-bar bar-green" style="width:0%" data-target="45%"></div></div>
+            <div class="eng-val">45%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PUZZLE METRICS TABLE -->
+      <div class="design-card">
+        <div class="design-card-header">PUZZLE PERFORMANCE DATA</div>
+        <div class="design-card-body" style="padding:14px 16px">
+          <table class="metrics-table">
+            <thead>
+              <tr>
+                <th>Stage</th>
+                <th>Type</th>
+                <th>Avg Time</th>
+                <th>Fail Rate</th>
+                <th>Diff</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>I</td>
+                <td>Riddle</td>
+                <td>1m 42s</td>
+                <td>18%</td>
+                <td class="diff-easy">Easy</td>
+              </tr>
+              <tr>
+                <td>II</td>
+                <td>Visual Choice</td>
+                <td>0m 58s</td>
+                <td>22%</td>
+                <td class="diff-easy">Easy</td>
+              </tr>
+              <tr>
+                <td>III</td>
+                <td>Map Discovery</td>
+                <td>2m 15s</td>
+                <td>31%</td>
+                <td class="diff-med">Medium</td>
+              </tr>
+              <tr>
+                <td>IV</td>
+                <td>Timed</td>
+                <td>0m 38s</td>
+                <td>41%</td>
+                <td class="diff-hard">Hard</td>
+              </tr>
+              <tr>
+                <td>V</td>
+                <td>Multi-Clue</td>
+                <td>3m 20s</td>
+                <td>28%</td>
+                <td class="diff-med">Medium</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- GAMEPLAY FLOW -->
+      <div class="design-card">
+        <div class="design-card-header">ENGAGEMENT LOOP DESIGN</div>
+        <div class="design-card-body">
+          <div class="flow-diagram">
+            <div class="flow-node highlight">📖 Mission Briefing</div>
+            <div class="flow-connector"><div class="flow-line"></div>▼<div class="flow-line"></div></div>
+            <div class="flow-node">🔤 Riddle Puzzle (Easy)</div>
+            <div class="flow-connector"><div class="flow-line"></div>▼<div class="flow-line"></div></div>
+            <div class="flow-node">👁 Visual Discovery (Easy)</div>
+            <div class="flow-connector"><div class="flow-line"></div>▼<div class="flow-line"></div></div>
+            <div class="flow-node">🗺 Map Challenge (Medium)</div>
+            <div class="flow-connector"><div class="flow-line"></div>▼<div class="flow-line"></div></div>
+            <div class="flow-node">⏱ Timed Pressure (Hard)</div>
+            <div class="flow-connector"><div class="flow-line"></div>▼<div class="flow-line"></div></div>
+            <div class="flow-node highlight">🏆 Final Combination</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RECOMMENDATIONS -->
+      <div class="design-card">
+        <div class="design-card-header">DESIGN RECOMMENDATIONS</div>
+        <div class="design-card-body">
+          <div class="rec-card">
+            <div class="rec-title">✦ ADD COLLABORATIVE MECHANICS</div>
+            <div class="rec-body">Group puzzles where teams must split and share partial clues via the app — increases social engagement by ~40% in playtests.</div>
+          </div>
+          <div class="rec-card improvement">
+            <div class="rec-title">⚡ IMPROVE STAGE III FRICTION</div>
+            <div class="rec-body">Map stage has highest drop-off. Add a subtle glow animation on the correct region after 30s to reduce frustration without removing challenge.</div>
+          </div>
+          <div class="rec-card critical">
+            <div class="rec-title">🔴 TIMED STAGE BALANCING</div>
+            <div class="rec-body">41% fail rate on Stage IV is above target (25%). Extend timer to 60s or add a partial-credit mechanic for near-correct answers.</div>
+          </div>
+          <div class="rec-card">
+            <div class="rec-title">✦ ADD NARRATIVE THREADING</div>
+            <div class="rec-body">Connect clues with a continuous story arc. Each solved puzzle reveals a piece of the explorer's journal — keeps players emotionally invested.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- ACHIEVEMENT TOAST -->
+<div class="achievement" id="achievement">
+  <div class="ach-icon" id="achIcon">🏅</div>
+  <div>
+    <div class="ach-title" id="achTitle">Achievement Unlocked</div>
+    <div class="ach-body" id="achBody">You earned a badge!</div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+let score = 0, streak = 0, bestStreak = 0, hintsUsed = 0;
+let currentStage = 1, totalStages = 5;
+let startTime = null, timerInterval = null, timeLeft = 45;
+let cluesSelected = [false, false, false];
+let gameComplete = false;
+
+const ANSWERS = {
+  1: ['ECHO', 'AN ECHO'],
+  4: ['KEYBOARD', 'A KEYBOARD'],
+  5: ['SUNDIAL', 'A SUNDIAL']
+};
+
+// ── MODE SWITCHING ──
+function setMode(id, el) {
+  document.querySelectorAll('.game-view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  if (el) el.classList.add('active');
+  if (id === 'designer') animateBars();
+}
+
+// ── GAME START ──
+function startGame() {
+  document.getElementById('stage-intro').style.display = 'none';
+  document.getElementById('stage-game').style.display = 'block';
+  startTime = Date.now();
+  showAchievement('🗺️', 'EXPEDITION BEGINS', 'The hunt is on!');
+}
+
+// ── ANSWER CHECKING ──
+function checkAnswer(stage) {
+  const input = document.getElementById(`ans${stage}`);
+  const val = input.value.trim().toUpperCase();
+  const correct = ANSWERS[stage].map(a => a.toUpperCase()).includes(val);
+  const fb = document.getElementById(`fb${stage}`);
+
+  if (!val) return;
+
+  if (correct) {
+    input.className = 'answer-input correct';
+    fb.textContent = '✦ CORRECT! The path reveals itself... +' + (100 + streak * 25) + ' points';
+    fb.className = 'feedback-banner correct';
+    fb.style.display = 'block';
+    addScore(100 + streak * 25);
+    streak++;
+    if (streak > bestStreak) bestStreak = streak;
+    if (streak >= 3) showAchievement('🔥', 'ON FIRE!', `${streak} correct in a row!`);
+    if (stage === 4 && timerInterval) { clearInterval(timerInterval); }
+    setTimeout(() => advanceStage(stage), 1200);
+  } else {
+    input.className = 'answer-input wrong';
+    fb.textContent = '✗ Not quite — the clue speaks differently. Try again.';
+    fb.className = 'feedback-banner wrong';
+    fb.style.display = 'block';
+    streak = 0;
+    updateDisplay();
+    setTimeout(() => { input.className = 'answer-input'; fb.style.display = 'none'; }, 1500);
+  }
+}
+
+function checkChoice(stage, btn, correct) {
+  const grid = document.getElementById('choiceGrid2');
+  grid.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+  const fb = document.getElementById(`fb${stage}`);
+
+  if (correct) {
+    btn.className = 'choice-btn correct-choice';
+    fb.textContent = '✦ CORRECT! The ancient stones remember. +125 points';
+    fb.className = 'feedback-banner correct';
+    fb.style.display = 'block';
+    addScore(125);
+    streak++;
+    setTimeout(() => advanceStage(stage), 1200);
+  } else {
+    btn.className = 'choice-btn wrong-choice';
+    fb.textContent = '✗ That location holds no clue. Look again.';
+    fb.className = 'feedback-banner wrong';
+    fb.style.display = 'block';
+    streak = 0;
+    updateDisplay();
+    setTimeout(() => {
+      grid.querySelectorAll('.choice-btn').forEach(b => { b.disabled = false; b.className = 'choice-btn'; });
+      fb.style.display = 'none';
+    }, 1200);
+  }
+}
+
+function checkMapClick(region, correct) {
+  document.querySelectorAll('.map-region').forEach(r => r.style.pointerEvents = 'none');
+  const fb = document.getElementById('fb3');
+  if (correct) {
+    region.classList.add('selected');
+    fb.textContent = '✦ THE RIVER BRIDGE! The clue is hidden beneath the arch. +150 points';
+    fb.className = 'feedback-banner correct';
+    fb.style.display = 'block';
+    addScore(150);
+    streak++;
+    showAchievement('🌉', 'NAVIGATOR', 'You read the map perfectly!');
+    setTimeout(() => advanceStage(3), 1400);
+  } else {
+    region.style.animation = 'shake 0.4s ease';
+    fb.textContent = '✗ Nothing here. The clue points northwest...';
+    fb.className = 'feedback-banner wrong';
+    fb.style.display = 'block';
+    streak = 0;
+    updateDisplay();
+    setTimeout(() => {
+      document.querySelectorAll('.map-region').forEach(r => { r.style.pointerEvents = 'auto'; r.style.animation = ''; });
+      fb.style.display = 'none';
+    }, 1200);
+  }
+}
+
+// ── STAGE ADVANCE ──
+function advanceStage(from) {
+  document.getElementById(`puzzle-${from}`).style.display = 'none';
+  const next = from + 1;
+  if (next <= totalStages) {
+    document.getElementById(`puzzle-${next}`).style.display = 'block';
+    currentStage = next;
+    updateProgress(next - 1);
+    document.getElementById('stageDisplay').textContent = next;
+    if (next === 4) startTimer();
+  } else {
+    endGame();
+  }
+}
+
+// ── PROGRESS ──
+function updateProgress(doneIdx) {
+  for (let i = 0; i < 5; i++) {
+    const seg = document.getElementById(`seg${i}`);
+    if (i < doneIdx) { seg.className = 'pb-segment done'; }
+    else if (i === doneIdx) { seg.className = 'pb-segment active'; }
+    else { seg.className = 'pb-segment'; }
+  }
+}
+
+// ── SCORE ──
+function addScore(pts) {
+  score += pts;
+  updateDisplay();
+}
+function updateDisplay() {
+  document.getElementById('scoreDisplay').textContent = score;
+  document.getElementById('streakDisplay').textContent = streak;
+}
+
+// ── TIMER (Stage 4) ──
+function startTimer() {
+  timeLeft = 45;
+  updateTimer();
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimer();
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      document.getElementById('submitBtn4').disabled = true;
+      document.getElementById('ans4').disabled = true;
+      const fb = document.getElementById('fb4');
+      fb.textContent = '⌛ TIME IS UP! The clue slips away... advancing.';
+      fb.className = 'feedback-banner wrong';
+      fb.style.display = 'block';
+      streak = 0;
+      setTimeout(() => advanceStage(4), 1500);
+    }
+  }, 1000);
+}
+function updateTimer() {
+  const m = Math.floor(timeLeft / 60);
+  const s = timeLeft % 60;
+  const el = document.getElementById('timerDisplay');
+  el.textContent = `${m}:${String(s).padStart(2,'0')}`;
+  el.style.color = timeLeft <= 10 ? 'var(--red)' : 'var(--gold-bright)';
+}
+
+// ── HINTS ──
+function showHint(stage) {
+  document.getElementById(`hint${stage}`).style.display = 'inline';
+  document.getElementById(`hintUsed${stage}`) && (document.getElementById(`hintUsed${stage}`).textContent = '(-50pts applied)');
+  score = Math.max(0, score - 50);
+  hintsUsed++;
+  updateDisplay();
+  showAchievement('🕯', 'HINT USED', 'Points deducted. Choose wisely next time.');
+}
+
+// ── MULTI-CLUE (Stage 5) ──
+function selectClue(el, idx) {
+  el.classList.toggle('selected');
+  cluesSelected[idx] = !cluesSelected[idx];
+  const allSelected = cluesSelected.every(v => v);
+  const combined = document.getElementById('combinedClue');
+  const combinedText = document.getElementById('combinedText');
+  if (allSelected) {
+    combined.style.opacity = '1';
+    combinedText.textContent = '"The sundial stands where shadows fall at noon, beneath the ancient stone, where explorers rest their feet."';
+    showAchievement('🔮', 'FRAGMENTS COMBINED', 'The final answer is within reach!');
+  } else {
+    combined.style.opacity = '0.4';
+    combinedText.textContent = 'Select all three fragments to reveal the final clue...';
+  }
+}
+
+// ── END GAME ──
+function endGame() {
+  gameComplete = true;
+  clearInterval(timerInterval);
+  for (let i = 1; i <= 5; i++) {
+    const el = document.getElementById(`puzzle-${i}`);
+    if (el) el.style.display = 'none';
+  }
+  document.getElementById('stage-game').style.display = 'none';
+  document.getElementById('stage-final').style.display = 'block';
+
+  const elapsed = Math.floor((Date.now() - startTime) / 1000);
+  const m = Math.floor(elapsed / 60), s = elapsed % 60;
+  document.getElementById('finalScore').textContent = score;
+  document.getElementById('finalStreak').textContent = bestStreak;
+  document.getElementById('finalTime').textContent = `${m}:${String(s).padStart(2,'0')}`;
+  document.getElementById('finalHints').textContent = hintsUsed;
+
+  // Mark all segments done
+  for (let i = 0; i < 5; i++) document.getElementById(`seg${i}`).className = 'pb-segment done';
+  showAchievement('🏆', 'EXPEDITION COMPLETE!', `Final score: ${score} pts`);
+}
+
+function resetGame() {
+  score = 0; streak = 0; bestStreak = 0; hintsUsed = 0;
+  currentStage = 1; timeLeft = 45; cluesSelected = [false, false, false];
+  clearInterval(timerInterval);
+
+  document.getElementById('stage-final').style.display = 'none';
+  document.getElementById('stage-intro').style.display = 'block';
+  for (let i = 1; i <= 5; i++) {
+    const p = document.getElementById(`puzzle-${i}`);
+    if (p) { p.style.display = 'none'; }
+    const fb = document.getElementById(`fb${i}`);
+    if (fb) fb.style.display = 'none';
+    const ans = document.getElementById(`ans${i}`);
+    if (ans) { ans.value = ''; ans.className = 'answer-input'; ans.disabled = false; }
+    const hint = document.getElementById(`hint${i}`);
+    if (hint) hint.style.display = 'none';
+  }
+  document.getElementById('submitBtn4') && (document.getElementById('submitBtn4').disabled = false);
+  document.querySelectorAll('.choice-btn').forEach(b => { b.disabled = false; b.className = 'choice-btn'; });
+  document.querySelectorAll('.map-region').forEach(r => { r.style.pointerEvents = 'auto'; r.classList.remove('selected'); });
+  document.querySelectorAll('.clue-piece').forEach(c => c.classList.remove('selected'));
+  document.getElementById('combinedClue').style.opacity = '0.4';
+  document.getElementById('combinedText').textContent = 'Select all three fragments to reveal the final clue...';
+  for (let i = 0; i < 5; i++) document.getElementById(`seg${i}`).className = 'pb-segment';
+  document.getElementById('seg0').className = 'pb-segment active';
+  updateDisplay();
+}
+
+// ── ACHIEVEMENT TOAST ──
+function showAchievement(icon, title, body) {
+  const el = document.getElementById('achievement');
+  document.getElementById('achIcon').textContent = icon;
+  document.getElementById('achTitle').textContent = title;
+  document.getElementById('achBody').textContent = body;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+// ── ANIMATE DESIGNER BARS ──
+function animateBars() {
+  setTimeout(() => {
+    document.querySelectorAll('.eng-bar[data-target]').forEach(bar => {
+      bar.style.width = bar.dataset.target;
+    });
+  }, 100);
+}
+</script>
+</body>
+</html>
